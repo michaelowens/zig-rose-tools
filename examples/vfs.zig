@@ -63,7 +63,14 @@ pub fn main() !void {
                 crypto.decryptVfsEntry(file_contents);
             }
 
-            const abs_filepath = try std.fs.path.join(allocator, &[_][]const u8{ output_path.?, vfs_file_metadata.filepath });
+            // Older indexes carry a plaintext path; the modern (hashed) format
+            // only has a 32-byte hash, so name those files by their hash hex.
+            const name: []const u8 = if (vfs_file_metadata.filepath.len > 0)
+                vfs_file_metadata.filepath
+            else
+                try std.fmt.allocPrint(allocator, "{}", .{std.fmt.fmtSliceHexLower(&vfs_file_metadata.path_hash)});
+
+            const abs_filepath = try std.fs.path.join(allocator, &[_][]const u8{ output_path.?, name });
             const abs_filepath_dir = std.fs.path.dirname(abs_filepath);
 
             try dir.makePath(abs_filepath_dir.?);
