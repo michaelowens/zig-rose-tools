@@ -30,14 +30,28 @@ pub fn main() !void {
 
     debug.print("base version: {}\n", .{idx.base_version});
     debug.print("current version: {}\n", .{idx.current_version});
+    debug.print("encrypted: {}  hashed paths: {}\n", .{ idx.encrypted, idx.hashed_paths });
     debug.print("file systems: {}\n\n", .{idx.file_systems.len});
 
     for (idx.file_systems) |vfs| {
         debug.print("path: {s}\n", .{vfs.filename});
         debug.print("files: {}\n", .{vfs.files.len});
-        debug.print("1st file: {s}\n", .{vfs.files[0].filepath});
-        debug.print("last file: {s}\n\n", .{vfs.files[vfs.files.len - 1].filepath});
+        if (vfs.files.len > 0) {
+            printEntry("1st ", vfs.files[0], idx.hashed_paths);
+            printEntry("last", vfs.files[vfs.files.len - 1], idx.hashed_paths);
+        }
+        debug.print("\n", .{});
     }
 
     //try idx.write(allocator, rosefile);
+}
+
+fn printEntry(label: []const u8, f: IDX.VFSFileMetadata, hashed: bool) void {
+    if (hashed) {
+        debug.print("{s} file: {} (offset={} size={} enc={})\n", .{
+            label, std.fmt.fmtSliceHexLower(&f.path_hash), f.offset, f.size, f.is_encrypted,
+        });
+    } else {
+        debug.print("{s} file: {s} (offset={} size={})\n", .{ label, f.filepath, f.offset, f.size });
+    }
 }
