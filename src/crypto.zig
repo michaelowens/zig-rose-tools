@@ -77,6 +77,25 @@ pub fn decryptVfsEntry(buf: []u8) void {
     ChaCha20.xor(buf, buf, 0, vfs_key, vfs_nonce);
 }
 
+// ---------------------------------------------------------------------------
+// VFS path hashing.
+//
+// The modern (hashed) index keys each entry by a 32-byte hash of its path
+// rather than storing the path. The client computes it as
+// BLAKE3( path.lowercased().replace('\\','/') ) — see vfs_path_hash_blake3 /
+// vfs_archive_find_entry in the trose binary. Hashing a wordlist of known
+// ROSE paths and matching against the index recovers the original names.
+// ---------------------------------------------------------------------------
+
+/// 32-byte VFS key hash of `path` (BLAKE3 over the lowercased, forward-slashed path).
+pub fn vfsPathHash(path: []const u8) [32]u8 {
+    var h = std.crypto.hash.Blake3.init(.{});
+    for (path) |c| h.update(&[_]u8{if (c == '\\') @as(u8, '/') else std.ascii.toLower(c)});
+    var out: [32]u8 = undefined;
+    h.final(&out);
+    return out;
+}
+
 test "chacha20 decrypt is symmetric (round-trips)" {
     const original = "Rose.Net.Packet test payload!!!".*;
     var buf = original;
@@ -84,4 +103,11 @@ test "chacha20 decrypt is symmetric (round-trips)" {
     try std.testing.expect(!std.mem.eql(u8, &buf, &original)); // ...changes them
     decryptVfsEntry(&buf); // applying the same keystream again restores them
     try std.testing.expectEqualSlices(u8, &original, &buf);
+}
+
+test "vfsPathHash normalizes case and separators" {
+    try std.testing.expectEqual(
+        vfsPathHash("3DDATA\\AVATAR\\ARM.DDS"),
+        vfsPathHash("3ddata/avatar/arm.dds"),
+    );
 }
