@@ -6,6 +6,7 @@ pub const IDX = @import("files/idx.zig").IDX;
 pub const TIL = @import("files/til.zig").TIL;
 pub const TSI = @import("files/tsi.zig").TSI;
 pub const ZON = @import("files/zon.zig").ZON;
+pub const crypto = @import("crypto.zig");
 
 pub const RoseFile = struct {
     const Self = @This();
